@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import './setup-fonts.mjs';
 import { PDFDocument, StandardFonts } from '@cantoo/pdf-lib';
 import * as ops from '../src/core/pdf-ops.js';
 import { parseRanges, chunkPages, formatPageLabel, anchorPosition } from '../src/core/utils.js';

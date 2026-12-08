@@ -2,18 +2,20 @@ import './styles/app.css';
 import { h } from './ui/components.js';
 import { icon } from './ui/icons.js';
 import { platform } from './core/platform.js';
-import { editor, sign } from './tools/editor.js';
+import { editor, sign, redact, prepareForm } from './tools/editor.js';
+import * as pro from './tools/pro-tools.js';
+import { compare } from './tools/compare.js';
 import { merge, imagesToPdf } from './tools/multi-tools.js';
 import { organize } from './tools/organize.js';
 import { forms } from './tools/forms.js';
 import * as simple from './tools/simple-tools.js';
 
 const TOOLS = [
-  editor, sign, forms, simple.watermark, simple.pageNumbers,
-  merge, simple.split, organize, simple.extract, simple.rotate,
-  imagesToPdf, simple.toImages, simple.toText,
-  simple.compress, simple.metadata,
-  simple.protect, simple.unlock,
+  editor, sign, prepareForm, forms, pro.headerFooter, simple.watermark, simple.pageNumbers,
+  merge, simple.split, organize, simple.extract, simple.rotate, pro.crop, pro.bookmarks,
+  pro.toWord, pro.ocr, imagesToPdf, simple.toImages, simple.toText,
+  simple.compress, compare, pro.flatten, simple.metadata,
+  simple.protect, simple.unlock, pro.digitalSign, redact, pro.sanitize,
 ];
 const GROUPS = ['Edit', 'Organize', 'Convert', 'Optimize', 'Security'];
 const byId = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
@@ -96,7 +98,7 @@ function renderHome(el) {
     h('section', { class: 'hero' },
       h('div', { class: 'hero-text' },
         h('h1', {}, 'Every PDF task. ', h('span', { class: 'grad' }, 'One brilliant app.')),
-        h('p', {}, 'Edit, sign, convert, organize, compress and protect PDF documents on any device. Your files are processed on your own device and never uploaded.'),
+        h('p', {}, `${TOOLS.length} professional tools to edit, sign, convert, recognize, compare, organize and protect PDF documents on any device. Your files are processed on your own device and never uploaded.`),
         h('div', { class: 'hero-actions' },
           h('a', { class: 'btn btn-primary btn-large', href: '#/edit', html: `${icon('edit', 20)}<span>Open a PDF</span>` }),
           h('a', { class: 'btn btn-large', href: '#/merge', html: `${icon('merge', 20)}<span>Merge files</span>` }))),

@@ -16,9 +16,25 @@ Every PDF task in one brilliant app, for Windows, macOS, Linux, Android, iOS, Ha
 | Linux | `Codexus_PDF_Linux_x86_64.AppImage` or `Codexus_PDF_Linux_amd64.deb` |
 | Your own web server | `Codexus_PDF_Web.zip` |
 
-### Included tools
+### New in this version
 
-Edit and annotate, Sign, Fill forms, Watermark, Page numbers, Merge, Split, Organize pages, Extract pages, Rotate, Images to PDF, PDF to images, PDF to text, Compress, Properties, Protect and Unlock.
+* **Recognize Text (OCR)** in English, Sinhala and Tamil, fully offline
+* **PDF to Word** with headings, formatting and images
+* **Digital Signature** with .p12 and .pfx certificates, plus creating your own digital ID
+* **Redact** that permanently removes covered content
+* **Prepare Form** to build fillable forms
+* **Compare PDFs** word by word and pixel by pixel
+* **Header, Footer and Bates**, **Crop Pages**, **Bookmarks**, **Flatten PDF** and **Remove Hidden Data**
+* Search inside documents, and insert pages from another PDF while organizing
+* Text in Sinhala, Tamil, Cyrillic and Greek everywhere you can type
+* Merge, split, extract, organize and unlock now keep bookmarks, links and form fields
+* Page numbers, watermarks and stamps are placed correctly on rotated and cropped pages
+* Photos from phones are turned the right way up in Images to PDF
+* Protect now uses AES 256 with a separate strong permissions password
+
+### All 28 tools
+
+Edit and Annotate, Sign PDF, Prepare Form, Fill Forms, Header Footer and Bates, Watermark, Page Numbers, Merge, Split, Organize Pages, Extract Pages, Rotate, Crop Pages, Bookmarks, PDF to Word, Recognize Text, Images to PDF, PDF to Images, PDF to Text, Compress, Compare, Flatten, Properties, Protect, Unlock, Digital Signature, Redact and Remove Hidden Data.
 
 Every file is processed on your own device. Nothing is uploaded.
 

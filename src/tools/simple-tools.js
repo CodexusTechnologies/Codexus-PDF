@@ -227,7 +227,7 @@ export const protect = {
         state.copy = toggle('Allow copying text');
         state.modify = toggle('Allow editing');
         return h('div', { class: 'grid2' }, field('Password', state.pw), field('Confirm password', state.pw2),
-          field('Owner password', state.owner, 'Needed to change permissions later'), h('div', { class: 'stack' }, state.print, state.copy, state.modify));
+          field('Permissions password', state.owner, 'Optional. Needed to change permissions later. If empty, a strong random one is used.'), h('div', { class: 'stack' }, state.print, state.copy, state.modify));
       },
       async run(state) {
         if (!state.pw.value) throw new Error('Please choose a password.');
@@ -236,7 +236,7 @@ export const protect = {
           userPassword: state.pw.value, ownerPassword: state.owner.value,
           allowPrinting: state.print.input.checked, allowCopying: state.copy.input.checked, allowModifying: state.modify.input.checked,
         });
-        return [pdfOut(`${baseName(state.file.name)} protected.pdf`, data, 'password protected')];
+        return [pdfOut(`${baseName(state.file.name)} protected.pdf`, data, 'AES 256 protected')];
       },
     });
   },
@@ -250,11 +250,22 @@ export const unlock = {
     singleFileTool(el, {
       tool: this, actionLabel: 'Unlock PDF', busyLabel: 'Unlocking',
       options(state) {
-        state.pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Current password' });
-        return field('Password', state.pw, 'Only unlock documents you own or have permission to change.');
+        state.pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password' });
+        state.owner = toggle('I own this document or have permission to remove its restrictions');
+        const pwField = field('Password', state.pw, 'Only unlock documents you own or have permission to change.');
+        const wrap = h('div', { class: 'stack' }, h('p', { class: 'muted' }, 'Checking the protection'));
+        ops.protectionOf(state.bytes).then((kind) => {
+          state.kind = kind;
+          wrap.innerHTML = '';
+          if (kind === 'none') wrap.append(h('p', { class: 'muted' }, 'This PDF is not protected. There is nothing to unlock.'));
+          else if (kind === 'restricted') wrap.append(h('p', { class: 'muted' }, 'This PDF opens without a password, but its owner has restricted printing, copying or editing.'), state.owner, field('Owner password (if you have it)', state.pw));
+          else wrap.append(pwField);
+        });
+        return wrap;
       },
       async run(state) {
-        return [pdfOut(`${baseName(state.file.name)} unlocked.pdf`, await ops.unlockPdf(state.bytes, state.pw.value))];
+        if (state.kind === 'restricted' && !state.pw.value && !state.owner.input.checked) throw new Error('Please confirm that you own this document or have permission to change it.');
+        return [pdfOut(`${baseName(state.file.name)} unlocked.pdf`, await ops.unlockPdf(state.bytes, state.pw.value, { confirmOwner: state.owner.input.checked }))];
       },
     });
   },
@@ -281,7 +292,9 @@ export const metadata = {
             h('div', {}, h('b', {}, 'Pages '), String(m.pages)),
             h('div', {}, h('b', {}, 'Created '), fmt(m.created)),
             h('div', {}, h('b', {}, 'Modified '), fmt(m.modified)),
-            h('div', {}, h('b', {}, 'Producer '), m.producer || 'Unknown')));
+            h('div', {}, h('b', {}, 'Producer '), m.producer || 'Unknown'),
+            h('div', {}, h('b', {}, 'Bookmarks '), String(m.bookmarks)),
+            h('div', {}, h('b', {}, 'Form fields '), String(m.fields))));
         }).catch((e) => { wrap.innerHTML = ''; wrap.append(h('p', { class: 'error' }, e.message)); });
         return wrap;
       },

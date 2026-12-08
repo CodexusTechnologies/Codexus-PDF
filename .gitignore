@@ -22,3 +22,7 @@ android/local.properties
 ios/App/Pods/
 ios/App/build/
 ios/DerivedData/
+public/ocr/
+tests/browser/samples/
+tests/browser/edge/
+tests/browser/out/

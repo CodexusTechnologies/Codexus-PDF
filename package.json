@@ -1,7 +1,7 @@
 {
   "name": "codexus-pdf",
   "productName": "Codexus PDF",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Codexus PDF by Codexus Technologies. View, edit, sign, convert, organize and protect PDF documents on every device.",
   "author": {
     "name": "Codexus Technologies",
@@ -16,7 +16,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/core.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/features.test.mjs",
     "desktop": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --config desktop/electron-builder.yml --win",
     "dist:mac": "npm run build && electron-builder --config desktop/electron-builder.yml --mac",
@@ -28,6 +28,7 @@
     "icons": "python3 scripts/make_icons.py"
   },
   "devDependencies": {
+    "@cantoo/fontkit": "^2.0.12",
     "@cantoo/pdf-lib": "^2.11.1",
     "@capacitor/android": "^8.3.8",
     "@capacitor/cli": "^8.3.8",
@@ -35,10 +36,25 @@
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/ios": "^8.3.8",
     "@capacitor/share": "^8.0.3",
+    "@fontsource/noto-sans-sinhala": "^5.3.1",
+    "@fontsource/noto-sans-tamil": "^5.3.1",
+    "@signpdf/placeholder-pdf-lib": "^4.1.0",
+    "@signpdf/signer-p12": "^4.1.0",
+    "@signpdf/signpdf": "^4.1.0",
+    "@signpdf/utils": "^4.1.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/sin": "^1.0.0",
+    "@tesseract.js-data/tam": "^1.0.0",
+    "buffer": "^6.0.3",
+    "diff": "^9.0.0",
+    "docx": "^9.16.2",
     "electron": "^39.0.0",
     "electron-builder": "^26.0.12",
     "fflate": "^0.8.4",
+    "node-forge": "^1.4.4",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.0",
+    "tesseract.js": "^7.0.0",
     "vite": "^7.1.0"
   },
   "desktopName": "codexus-pdf.desktop"

@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Every PDF task. One brilliant app.</b><br>
-  Edit, sign, convert, organize, compress and protect PDF documents on Windows, macOS, Android, iOS, HarmonyOS and the web.<br>
+  28 professional tools to edit, sign, convert, recognize, compare, organize and protect PDF documents on Windows, macOS, Android, iOS, HarmonyOS and the web.<br>
   Made by <b>Codexus Technologies</b>.
 </p>
 
@@ -45,7 +45,9 @@ All files, together with release notes, are also listed on the [Releases page](h
 
 **Your documents stay yours.** Codexus PDF processes every file on your own device. Contracts, invoices, medical records and identity documents are never uploaded to a server, never stored in a cloud and never seen by anyone else. This makes Codexus PDF a natural fit for legal, finance, healthcare, education and government work.
 
-**Everything in one place.** Seventeen professional tools live in one clean app. Editing, signing, form filling, merging, splitting, converting, compressing and password protection all share the same familiar interface, so there is nothing new to learn when you switch tasks.
+**Everything in one place.** Twenty eight professional tools live in one clean app. Editing, certificate signing, text recognition, Word conversion, redaction, form building, comparison, merging, compressing and encryption all share the same familiar interface, so there is nothing new to learn when you switch tasks.
+
+**Speaks your language.** Text you add to a PDF, from notes and watermarks to form answers and headers, supports Sinhala, Tamil, Cyrillic, Greek and all Latin based languages with correct letter shaping. Text recognition understands English, Sinhala and Tamil, and works fully offline.
 
 **Instant results.** Because work happens locally, there are no upload bars and no waiting in a queue. Large files are handled at the full speed of your computer or phone, even with no internet connection at all.
 
@@ -57,79 +59,133 @@ All files, together with release notes, are also listed on the [Releases page](h
 
 ## Features
 
-### ✏️ Edit and annotate
+| Edit | Organize | Convert | Optimize | Security |
+|:--|:--|:--|:--|:--|
+| Edit and Annotate | Merge PDF | PDF to Word | Compress PDF | Protect PDF (AES 256) |
+| Sign PDF | Split PDF | Recognize Text (OCR) | Compare PDFs | Unlock PDF |
+| Prepare Form | Organize Pages | Images to PDF | Flatten PDF | Digital Signature |
+| Fill Forms | Extract Pages | PDF to Images | Properties | Redact |
+| Header, Footer and Bates | Rotate PDF | PDF to Text | | Remove Hidden Data |
+| Watermark | Crop Pages | | | |
+| Page Numbers | Bookmarks | | | |
+
+<p align="center"><img src="docs/screenshots/all-tools.png" alt="All Codexus PDF tools" width="90%"></p>
+
+### ✏️ Edit, annotate and search
 
 Open any PDF and work directly on the page.
 
-* Type text anywhere, in any color and size
-* Highlight important passages
-* Draw freehand with a mouse, finger or stylus
-* Add rectangles and frames
+* Type text anywhere, in any color and size, in Latin, Sinhala, Tamil, Cyrillic or Greek script
+* Highlight passages, draw freehand with a mouse, finger or stylus, and add frames
 * Place images and logos, then move and resize them
-* Undo, delete and keyboard shortcuts (Ctrl or Cmd with Z to undo, with S to save)
-* Page thumbnails, smooth zoom and fit to width
+* Search the whole document (Ctrl or Cmd with F) with every result highlighted
+* Undo, delete and keyboard shortcuts, page thumbnails, smooth zoom
 
-<p align="center"><img src="docs/screenshots/editor.png" alt="Editing a PDF in Codexus PDF" width="90%"></p>
+<p align="center"><img src="docs/screenshots/editor.png" alt="Editing a PDF" width="90%"></p>
+<p align="center"><img src="docs/screenshots/search.png" alt="Searching inside a PDF" width="90%"></p>
+
+### 🔏 Digital signatures with certificates
+
+Sign documents with a real digital ID, the kind that proves who signed and shows whether anything changed afterwards.
+
+* Use your own `.p12` or `.pfx` certificate, including certificates from a trusted certificate authority
+* No certificate yet? Create a personal digital ID inside the app in seconds
+* Add your reason, location and an optional visible signature block
+* Signatures use the standard PDF signature format (PKCS#7 with SHA 256), so every major PDF reader can verify them
+* Any change after signing, even a single byte, is detected
+
+<p align="center"><img src="docs/screenshots/digital-signature.png" alt="Signing with a digital certificate" width="90%"></p>
 
 ### ✍️ Sign PDF
 
-Create a signature by drawing it or typing your name in a handwriting style, choose the ink color and drop it onto any page. Signatures are resized with a single drag.
+For everyday paperwork, draw your signature or type your name in a handwriting style, choose the ink color and place it on any page.
 
-<p align="center"><img src="docs/screenshots/signature.png" alt="Creating a signature" width="90%"></p>
+<p align="center"><img src="docs/screenshots/signature.png" alt="Creating a handwritten signature" width="90%"></p>
 
-### 📝 Fill forms
+### ⬛ Redact
 
-Codexus PDF finds every interactive field in a form: text boxes, check boxes, drop down lists and option buttons. Fill them in, then keep the form editable or lock the answers in place so they cannot be changed.
+Mark names, account numbers, addresses or anything private. When you save, Codexus PDF rebuilds those pages so the covered content is **permanently removed** from the file, not just hidden behind a box. Your original file is never changed.
 
+<p align="center"><img src="docs/screenshots/redact.png" alt="Redacting private information" width="90%"></p>
+
+### 📝 Prepare and fill forms
+
+* **Prepare Form:** draw text boxes, paragraph boxes, check boxes and drop down lists to turn any PDF into a fillable form
+* **Fill Forms:** Codexus PDF finds every interactive field, including answers in Sinhala and Tamil
+* **Flatten:** lock the answers in place so the form looks the same everywhere and cannot be changed
+
+<p align="center"><img src="docs/screenshots/prepare-form.png" alt="Building a fillable form" width="90%"></p>
 <p align="center"><img src="docs/screenshots/forms.png" alt="Filling a PDF form" width="90%"></p>
+
+### 🔍 Recognize text (OCR)
+
+Turn scanned pages and photographed documents into searchable PDFs. The page keeps its original look while an invisible text layer lets you search, select and copy the words. English, Sinhala and Tamil are built in and recognition runs fully offline. Pages that already contain text are skipped automatically.
+
+<p align="center"><img src="docs/screenshots/ocr.png" alt="Recognizing text in a scanned document" width="90%"></p>
+
+### 📄 PDF to Word
+
+Convert a PDF into an editable Word document. Headings, paragraphs, bold and italic text, font sizes, images and page breaks are rebuilt so you can keep working in Word, Google Docs, Pages or LibreOffice.
+
+<p align="center"><img src="docs/screenshots/pdf-to-word.png" alt="Converting a PDF to Word" width="90%"></p>
+
+### 🆚 Compare PDFs
+
+Choose two versions of a document and see exactly what changed. Every added and removed word is listed page by page, and visual differences are highlighted on the page itself, so changes in pictures, tables and layout are caught too.
+
+<p align="center"><img src="docs/screenshots/compare.png" alt="Comparing two versions of a document" width="90%"></p>
 
 ### 🗂️ Organize pages
 
-See every page as a thumbnail. Drag pages into a new order, rotate them, duplicate them, delete them, insert blank pages or reverse the whole document. Select several pages to change them together.
+See every page as a thumbnail. Drag pages into a new order, rotate, duplicate or delete them, insert blank pages, insert pages from another PDF or reverse the whole document.
 
 <p align="center"><img src="docs/screenshots/organize.png" alt="Organizing pages" width="90%"></p>
 
-### 🔗 Merge, split and extract
+### 🔗 Merge, split, extract, crop and bookmarks
 
-* **Merge** several PDFs into one and set their order by dragging
+* **Merge** several PDFs into one. Bookmarks, links and form fields are kept, and each file can get its own bookmark
 * **Split** a document by page ranges such as `1-3, 4-end` or into equal parts
-* **Extract** only the pages you need into a new file
+* **Extract** only the pages you need
 * **Rotate** every page or only selected pages
+* **Crop** by exact margins, or remove white borders from every page automatically
+* **Bookmarks:** create, rename, nest and reorder the bookmarks readers use to navigate
 
 <p align="center"><img src="docs/screenshots/merge.png" alt="Merging PDF files" width="90%"></p>
 
+### 🖋️ Headers, footers, Bates numbers and watermarks
+
+* **Header, Footer and Bates:** up to six text positions per page with page numbers, page count, date and file name, plus legal Bates numbering with your own prefix and number of digits
+* **Watermark:** stamp text such as CONFIDENTIAL or DRAFT with your own color, size, angle and opacity, as a single stamp or a repeating pattern. Long text shrinks automatically to fit the page
+* **Page Numbers:** six positions, five styles, a custom starting number and the option to skip the cover page
+
+Everything is placed correctly on rotated and cropped pages too.
+
+<p align="center"><img src="docs/screenshots/header-footer.png" alt="Adding headers, footers and Bates numbers" width="90%"></p>
+
 ### 🗜️ Compress
 
-Choose the level that suits the job:
-
-* **Lossless** keeps every detail and all selectable text
+* **Lossless** keeps every detail, all text, bookmarks, links and forms
 * **Balanced** gives large savings with excellent visual quality
-* **Strong** gives the smallest possible file for email and web upload
+* **Strong** gives the smallest file for email and web upload
 
-In our test a 9.1 MB photo catalog became 180 KB with Strong compression.
+In our test a 9.1 MB photo catalog became 83 KB with Strong compression.
 
 <p align="center"><img src="docs/screenshots/compress-result.png" alt="Compression result" width="90%"></p>
 
 ### 🔄 Convert
 
-* **Images to PDF:** JPG, PNG, WEBP, GIF and BMP into one PDF, with A4, Letter, Legal, A3 or original size pages and automatic orientation
+* **Images to PDF:** JPG, PNG, WEBP, GIF and BMP into one PDF, with A4, Letter, Legal, A3 or original size pages. Phone photos are turned the right way up automatically
 * **PDF to Images:** every page as PNG, JPG or WEBP at screen, standard or print resolution
 * **PDF to Text:** all readable text as a clean text file
 
-### 🔒 Security
+### 🔒 Protection and privacy
 
-* **Protect** a PDF with a password and decide whether people may print, copy or edit it
-* **Unlock** a PDF you are allowed to open and save a copy without the password
+* **Protect** with AES 256 encryption and decide whether people may print, copy or edit. A separate strong permissions password is created automatically, so the restrictions cannot be lifted by someone who only knows the open password
+* **Unlock** a PDF you are allowed to open and save a copy without the password, with bookmarks, links and forms intact. Files with owner restrictions can only be unlocked after you confirm you have the right to do so
+* **Remove Hidden Data** strips author names, metadata, scripts, attachments and automatic actions before you share a file
+* **Properties:** view and edit title, author, subject and keywords, and see page, bookmark and form field counts
 
 <p align="center"><img src="docs/screenshots/protect.png" alt="Protecting a PDF with a password" width="90%"></p>
-
-### 🖋️ Finishing touches
-
-* **Watermark:** stamp text such as CONFIDENTIAL, DRAFT or your company name, with your own color, size, angle, opacity and an optional repeating pattern
-* **Page numbers:** six positions, five styles such as *Page 1 of 9*, a custom starting number and the option to skip the cover page
-* **Properties:** view and edit the title, author, subject and keywords stored in a PDF
-
-<p align="center"><img src="docs/screenshots/watermark.png" alt="Adding a watermark" width="90%"></p>
 
 ## Made for phones and tablets
 
@@ -157,7 +213,17 @@ Codexus PDF follows the theme of your device and can be switched with one tap.
 * No account, no sign in, no tracking and no advertising
 * Works offline after installation
 * The desktop app runs with Electron context isolation and a sandboxed interface
-* Password protection uses the standard PDF security handler, so protected files open in every PDF reader
+* Password protection uses AES 256, the strongest encryption in the PDF standard, so protected files open in every PDF reader
+* Digital signatures are created with your private key on your device and never leave it
+
+## Quality and testing
+
+Every release is checked by two automated test suites:
+
+* **22 engine tests** cover every document operation, including rotated and cropped pages, Unicode text, bookmarks and form fields, encryption strength, owner restrictions and signature tampering. Results are confirmed with independent tools such as qpdf, poppler and pdfsig.
+* **31 end to end checks** run every tool in a real browser and inspect each file it produces: page counts, bookmarks, form fields, extracted text, encryption, signature validity, and that redacted text is really gone.
+
+Run them yourself with `npm test` and the steps in [tests/browser](tests/browser/README.md).
 
 ## Installation guides
 
@@ -245,12 +311,13 @@ Every platform icon (Windows `.ico`, macOS `.icns`, Android adaptive icons, iOS 
 | `assets/brand/` | Official Codexus PDF icon |
 | `docs/` | Screenshots, release notes and release guide |
 | `scripts/` | Icon generator and build helpers |
-| `tests/` | Automated tests for the PDF engine |
+| `tests/` | Engine tests and the browser test suite |
+| `public/fonts/` | Bundled fonts for Latin, Sinhala, Tamil, Cyrillic and Greek text |
 | `.github/workflows/` | Automatic builds for every platform |
 
 ## How it works
 
-Codexus PDF has one shared application written in modern JavaScript. The PDF engine (built on the open PDF.js and PDF Lib libraries) renders pages, edits documents and writes new files entirely inside the app. Each platform wraps the same application in a native shell:
+Codexus PDF has one shared application written in modern JavaScript. The PDF engine (built on the open PDF.js, PDF Lib, Tesseract and signpdf libraries) renders pages, edits documents, recognizes text, signs and writes new files entirely inside the app. Each platform wraps the same application in a native shell:
 
 | Platform | Native shell | Saving files |
 |:--|:--|:--|
@@ -297,13 +364,13 @@ The web app is published to GitHub Pages on every push to `main`. Code signing f
 
 ## Roadmap
 
-* Text recognition (OCR) for scanned documents
-* Editing of existing text in the original font
-* Conversion to and from Word, Excel and PowerPoint
-* Side by side document comparison
-* Digital signatures with certificates
+* Editing existing text in its original font
+* Word, Excel and PowerPoint to PDF
+* PDF to Excel and PowerPoint
+* PDF/A archiving and accessibility checks
 * Batch processing of whole folders
-* More languages for the interface
+* Sticky note comments and review workflows
+* More interface and recognition languages
 
 ## Support
 

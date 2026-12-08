@@ -1,8 +1,8 @@
 import { h, dropZone, run, toast, modal, segmented } from '../ui/components.js';
 import { icon } from '../ui/icons.js';
 import { openForRender } from './base.js';
-import { applyAnnotations } from '../core/pdf-ops.js';
-import { renderPage, renderThumb } from '../core/render.js';
+import { applyAnnotations, addFormFields, replacePagesWithImages } from '../core/pdf-ops.js';
+import { renderPage, renderThumb, openDocument } from '../core/render.js';
 import { readFile, saveFile } from '../core/platform.js';
 import { baseName } from '../core/utils.js';
 
@@ -14,7 +14,11 @@ const TOOLS = [
   ['ink', 'pen', 'Draw'],
   ['signature', 'sign', 'Signature'],
   ['image', 'image', 'Image'],
+  ['redact', 'redact', 'Redact (permanently remove)'],
+  ['field', 'field', 'Form field'],
 ];
+
+const FIELD_TYPES = [['text', 'Text box'], ['multiline', 'Paragraph box'], ['checkbox', 'Check box'], ['dropdown', 'Drop down list']];
 
 /* Signature creator: draw with finger, mouse or pen, or type a name. Returns PNG bytes and size. */
 async function createSignature() {
@@ -86,6 +90,13 @@ async function pickImage() {
   });
 }
 
+const MODES = {
+  edit: { title: 'Edit and annotate', text: 'Add text, highlights, shapes, drawings, images and signatures to any PDF. Search the document with Ctrl or Cmd and F.' },
+  signature: { title: 'Sign a PDF', text: 'Draw or type your signature and place it anywhere. Nothing is uploaded.' },
+  redact: { title: 'Redact a PDF', text: 'Draw boxes over names, numbers or anything private. On saving, the covered content is removed for good, not just hidden.' },
+  field: { title: 'Prepare a form', text: 'Draw text boxes, check boxes and drop down lists to turn any PDF into a fillable form.' },
+};
+
 function createEditor(container, { startWith } = {}) {
   const body = h('div', { class: 'editor-wrap' });
   container.append(body);
@@ -93,10 +104,8 @@ function createEditor(container, { startWith } = {}) {
   const start = () => {
     body.innerHTML = '';
     body.append(h('div', { class: 'editor-empty' },
-      h('h1', {}, startWith === 'signature' ? 'Sign a PDF' : 'Edit and annotate'),
-      h('p', { class: 'muted' }, startWith === 'signature'
-        ? 'Draw or type your signature and place it anywhere. Nothing is uploaded.'
-        : 'Add text, highlights, shapes, drawings, images and signatures to any PDF.'),
+      h('h1', {}, MODES[startWith || 'edit'].title),
+      h('p', { class: 'muted' }, MODES[startWith || 'edit'].text),
       dropZone({ onFiles: async ([file]) => {
         const bytes = await readFile(file);
         const doc = await run('Opening document', () => openForRender(bytes, file.name));
@@ -106,7 +115,7 @@ function createEditor(container, { startWith } = {}) {
 
   const open = async (file, bytes, doc) => {
     body.innerHTML = '';
-    const state = { tool: startWith === 'signature' ? 'signature' : 'select', color: '#d32f4f', size: 16, scale: 1, annotations: [], history: [], selected: null, pending: null };
+    const state = { tool: startWith || 'select', color: '#d32f4f', size: 16, scale: 1, annotations: [], history: [], selected: null, pending: null, fieldType: 'text' };
     const pages = []; // { n, vp1, el, canvas, layer, rendered }
 
     /* Toolbar */
@@ -122,6 +131,9 @@ function createEditor(container, { startWith } = {}) {
     const size = h('select', { title: 'Size' }, ...[10, 12, 14, 16, 20, 24, 32, 48].map((s) => h('option', { value: s, selected: s === 16 || undefined }, `${s}`)));
     size.addEventListener('change', () => { state.size = Number(size.value); if (state.selected) restyle(state.selected, { size: state.size }); });
     const zoomLabel = h('span', { class: 'zoom-label' }, '100%');
+    const fieldType = h('select', { title: 'Field type', class: 'field-type', hidden: true }, ...FIELD_TYPES.map(([v, t]) => h('option', { value: v }, t)));
+    fieldType.addEventListener('change', () => { state.fieldType = fieldType.value; });
+    const searchBtn = h('button', { class: 'ed-btn', type: 'button', title: 'Search (Ctrl or Cmd and F)', html: icon('search', 20), onclick: () => toggleSearch() });
     const undoBtn = h('button', { class: 'ed-btn', type: 'button', title: 'Undo', html: icon('undo', 20), onclick: () => undo() });
     const delBtn = h('button', { class: 'ed-btn', type: 'button', title: 'Delete selected', html: icon('trash', 20), onclick: () => removeSelected() });
     const saveBtn = h('button', { class: 'btn btn-primary', type: 'button', html: `${icon('download', 18)}<span>Save PDF</span>` });
@@ -129,17 +141,24 @@ function createEditor(container, { startWith } = {}) {
     const toolbar = h('div', { class: 'ed-toolbar' },
       h('button', { class: 'ed-btn', type: 'button', title: 'Close', html: icon('x', 20), onclick: start }),
       h('span', { class: 'ed-file', title: file.name }, file.name),
+      saveBtn,
       toolGroup,
-      h('div', { class: 'ed-group' }, color, size, undoBtn, delBtn),
+      h('div', { class: 'ed-group' }, fieldType, color, size, undoBtn, delBtn, searchBtn),
       h('div', { class: 'ed-group' },
         h('button', { class: 'ed-btn', type: 'button', title: 'Zoom out', html: icon('zoomOut', 20), onclick: () => zoom(state.scale / 1.2) }),
         zoomLabel,
-        h('button', { class: 'ed-btn', type: 'button', title: 'Zoom in', html: icon('zoomIn', 20), onclick: () => zoom(state.scale * 1.2) })),
-      saveBtn);
+        h('button', { class: 'ed-btn', type: 'button', title: 'Zoom in', html: icon('zoomIn', 20), onclick: () => zoom(state.scale * 1.2) })));
 
     const thumbs = h('aside', { class: 'ed-thumbs' });
     const viewer = h('div', { class: 'ed-viewer' });
-    body.append(toolbar, h('div', { class: 'ed-main' }, thumbs, viewer));
+    const findInput = h('input', { type: 'search', placeholder: 'Search in document', 'aria-label': 'Search in document' });
+    const findCount = h('span', { class: 'muted small find-count' });
+    const findBar = h('div', { class: 'find-bar', hidden: true },
+      h('span', { html: icon('search', 18), class: 'muted' }), findInput, findCount,
+      h('button', { class: 'icon-btn', type: 'button', title: 'Previous', html: icon('chevronLeft', 18), style: { transform: 'rotate(90deg)' }, onclick: () => step(-1) }),
+      h('button', { class: 'icon-btn', type: 'button', title: 'Next', html: icon('chevronLeft', 18), style: { transform: 'rotate(-90deg)' }, onclick: () => step(1) }),
+      h('button', { class: 'icon-btn', type: 'button', title: 'Close search', html: icon('x', 18), onclick: () => toggleSearch(false) }));
+    body.append(toolbar, findBar, h('div', { class: 'ed-main' }, thumbs, viewer));
 
     /* Pages */
     for (let n = 1; n <= doc.numPages; n++) {
@@ -147,9 +166,10 @@ function createEditor(container, { startWith } = {}) {
       const vp1 = page.getViewport({ scale: 1 });
       const canvas = h('canvas', { class: 'ed-canvas' });
       const layer = h('div', { class: 'ed-layer' });
-      const el = h('div', { class: 'ed-page', 'data-n': n }, canvas, layer);
+      const hits = h('div', { class: 'ed-hits' });
+      const el = h('div', { class: 'ed-page', 'data-n': n }, canvas, hits, layer);
       viewer.append(el);
-      const p = { n, vp1, el, canvas, layer, rendered: 0 };
+      const p = { n, vp1, el, canvas, layer, hits, rendered: 0 };
       pages.push(p);
       bindLayer(p);
       const t = h('button', { class: 'ed-thumb', type: 'button', onclick: () => el.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, h('span', {}, String(n)));
@@ -166,6 +186,7 @@ function createEditor(container, { startWith } = {}) {
       p.el.style.width = `${p.vp1.width * state.scale}px`;
       p.el.style.height = `${p.vp1.height * state.scale}px`;
       p.layer.querySelectorAll('.ann').forEach((node) => positionNode(node, node._ann));
+      p.hits.querySelectorAll('.hit').forEach((node) => placeHit(node));
     }
     async function renderVisible(p) {
       if (p.rendered === state.scale) return;
@@ -216,6 +237,10 @@ function createEditor(container, { startWith } = {}) {
         node = h('div', { class: 'ann ann-hl', style: { background: a.color } });
       } else if (a.type === 'rect') {
         node = h('div', { class: 'ann ann-rect', style: { borderColor: a.color } });
+      } else if (a.type === 'redact') {
+        node = h('div', { class: 'ann ann-redact', title: 'Redaction' });
+      } else if (a.type === 'field') {
+        node = h('div', { class: 'ann ann-field' }, h('span', {}, (FIELD_TYPES.find(([v]) => v === a.fieldType) || [0, 'Field'])[1]));
       } else if (a.type === 'image') {
         node = h('div', { class: 'ann ann-img' }, h('img', { src: a.url, alt: '', draggable: 'false' }), h('span', { class: 'ann-handle' }));
       } else if (a.type === 'ink') {
@@ -227,7 +252,7 @@ function createEditor(container, { startWith } = {}) {
         pl.setAttribute('points', a.points.map((pt) => pt.join(',')).join(' '));
         node.append(pl);
       }
-      if (a.type === 'rect' || a.type === 'highlight') node.append(h('span', { class: 'ann-handle' }));
+      if (['rect', 'highlight', 'redact', 'field'].includes(a.type)) node.append(h('span', { class: 'ann-handle' }));
       node._ann = a; a.node = node;
       positionNode(node, a);
       return node;
@@ -264,6 +289,7 @@ function createEditor(container, { startWith } = {}) {
       state.tool = id;
       Object.entries(toolBtns).forEach(([k, b]) => b.classList.toggle('on', k === id));
       viewer.dataset.tool = id;
+      fieldType.hidden = id !== 'field';
       if (id === 'signature' || id === 'image') {
         (id === 'signature' ? createSignature() : pickImage()).then((img) => {
           if (!img) { setTool('select'); return; }
@@ -307,8 +333,9 @@ function createEditor(container, { startWith } = {}) {
           select(a);
           state.pending = null;
           setTool('select');
-        } else if (state.tool === 'highlight' || state.tool === 'rect') {
-          const a = addAnn({ ...base, type: state.tool, x, y, w: 1, h: 1, color: state.tool === 'highlight' && state.color === '#d32f4f' ? '#ffd43b' : state.color });
+        } else if (['highlight', 'rect', 'redact', 'field'].includes(state.tool)) {
+          const extra = state.tool === 'field' ? { fieldType: state.fieldType } : {};
+          const a = addAnn({ ...base, ...extra, type: state.tool, x, y, w: 1, h: 1, color: state.tool === 'highlight' && state.color === '#d32f4f' ? '#ffd43b' : state.color });
           drag = { mode: 'create', a, x0: x, y0: y };
           layer.setPointerCapture(e.pointerId);
         } else if (state.tool === 'ink') {
@@ -339,7 +366,11 @@ function createEditor(container, { startWith } = {}) {
       });
       const end = () => {
         if (!drag) return;
-        if (drag.mode === 'create' && (drag.a.w < 3 || drag.a.h < 3)) removeAnn(drag.a, false), state.history.pop();
+        if (drag.mode === 'create' && drag.a.type === 'field' && (drag.a.w < 8 || drag.a.h < 8)) {
+          // A simple tap places a field with a sensible default size.
+          const d = drag.a.fieldType === 'checkbox' ? [14, 14] : drag.a.fieldType === 'multiline' ? [220, 60] : [180, 22];
+          drag.a.w = d[0]; drag.a.h = d[1]; positionNode(drag.a.node, drag.a);
+        } else if (drag.mode === 'create' && (drag.a.w < 3 || drag.a.h < 3)) removeAnn(drag.a, false), state.history.pop();
         if (drag.mode === 'move' || drag.mode === 'resize') state.history.push({ type: 'move', a: drag.a, prev: drag.prev });
         drag = null;
       };
@@ -349,16 +380,87 @@ function createEditor(container, { startWith } = {}) {
 
     const onKey = (e) => {
       if (!document.body.contains(viewer)) { document.removeEventListener('keydown', onKey); return; }
-      if (document.activeElement && document.activeElement.isContentEditable) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleSearch(true); return; }
+      if (document.activeElement && (document.activeElement.isContentEditable || document.activeElement === findInput)) return;
       if ((e.key === 'Delete' || e.key === 'Backspace') && state.selected) { e.preventDefault(); removeSelected(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
     };
     document.addEventListener('keydown', onKey);
 
+    /* Search */
+    const textCache = new Map();
+    let matches = [];
+    let current = -1;
+    function placeHit(node) {
+      const r = node._rect;
+      Object.assign(node.style, { left: `${r[0] * state.scale}px`, top: `${r[1] * state.scale}px`, width: `${(r[2] - r[0]) * state.scale}px`, height: `${(r[3] - r[1]) * state.scale}px` });
+    }
+    async function pageText(p) {
+      if (!textCache.has(p.n)) textCache.set(p.n, (await (await doc.getPage(p.n)).getTextContent()).items.filter((it) => it.str));
+      return textCache.get(p.n);
+    }
+    let searchTimer;
+    async function find(q) {
+      pages.forEach((p) => { p.hits.innerHTML = ''; });
+      matches = []; current = -1;
+      q = q.trim().toLowerCase();
+      if (q.length < 2) { findCount.textContent = ''; return; }
+      for (const p of pages) {
+        for (const it of await pageText(p)) {
+          const str = it.str.toLowerCase();
+          let idx = str.indexOf(q);
+          while (idx >= 0) {
+            const [, b, c, d, e, f] = it.transform;
+            const fh = Math.hypot(c, d) || 10;
+            const len = it.str.length || 1;
+            let rect;
+            if (Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3) {
+              const x0 = e + (idx / len) * it.width; const x1 = e + ((idx + q.length) / len) * it.width;
+              rect = p.vp1.convertToViewportRectangle([x0, f - fh * 0.22, x1, f + fh * 0.88]);
+            } else {
+              rect = p.vp1.convertToViewportRectangle([e, f - fh * 0.22, e + it.width, f + fh * 0.88]);
+            }
+            const r = [Math.min(rect[0], rect[2]), Math.min(rect[1], rect[3]), Math.max(rect[0], rect[2]), Math.max(rect[1], rect[3])];
+            const node = h('div', { class: 'hit' });
+            node._rect = r;
+            placeHit(node);
+            p.hits.append(node);
+            matches.push({ p, node });
+            idx = str.indexOf(q, idx + q.length);
+          }
+        }
+      }
+      findCount.textContent = matches.length ? `${matches.length} results` : 'No results';
+      if (matches.length) step(1);
+    }
+    function step(dir) {
+      if (!matches.length) return;
+      if (current >= 0) matches[current].node.classList.remove('current');
+      current = (current + dir + matches.length) % matches.length;
+      const m = matches[current];
+      m.node.classList.add('current');
+      findCount.textContent = `${current + 1} of ${matches.length}`;
+      m.node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+    function toggleSearch(force) {
+      const show = force === undefined ? findBar.hidden : force;
+      findBar.hidden = !show;
+      if (show) { findInput.focus(); findInput.select(); } else { pages.forEach((p) => { p.hits.innerHTML = ''; }); matches = []; findCount.textContent = ''; }
+    }
+    findInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => find(findInput.value), 250); });
+    findInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') toggleSearch(false); });
+
     /* Convert to PDF space and save. */
     async function save() {
       const list = [];
+      const fields = [];
+      const redactPages = new Set();
+      const rectOf = (a) => {
+        const vp = pages[a.page].vp1;
+        const [x1, y1] = vp.convertToPdfPoint(a.x, a.y); const [x2, y2] = vp.convertToPdfPoint(a.x + a.w, a.y + a.h);
+        return { x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) };
+      };
       for (const a of state.annotations) {
         const vp = pages[a.page].vp1;
         const P = (x, y) => vp.convertToPdfPoint(x, y);
@@ -370,8 +472,13 @@ function createEditor(container, { startWith } = {}) {
             list.push({ type: 'text', pageIndex: a.page, x, y, size: a.size, color: a.color, text: line });
           });
         } else if (a.type === 'rect' || a.type === 'highlight') {
-          const [x1, y1] = P(a.x, a.y); const [x2, y2] = P(a.x + a.w, a.y + a.h);
-          list.push({ type: a.type, pageIndex: a.page, x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), color: a.color, strokeWidth: 2 });
+          list.push({ type: a.type, pageIndex: a.page, ...rectOf(a), color: a.color, strokeWidth: 2 });
+        } else if (a.type === 'redact') {
+          list.push({ type: 'rect', fill: true, pageIndex: a.page, ...rectOf(a), color: '#000000' });
+          redactPages.add(a.page);
+        } else if (a.type === 'field') {
+          const t = a.fieldType === 'multiline' ? 'text' : a.fieldType;
+          fields.push({ type: t, multiline: a.fieldType === 'multiline', name: `${t}_${a.page + 1}`, pageIndex: a.page, ...rectOf(a) });
         } else if (a.type === 'ink') {
           list.push({ type: 'ink', pageIndex: a.page, color: a.color, strokeWidth: a.width, points: a.points.map(([x, y]) => { const [px, py] = P(x, y); return { x: px, y: py }; }) });
         } else if (a.type === 'image') {
@@ -379,10 +486,43 @@ function createEditor(container, { startWith } = {}) {
           list.push({ type: 'image', pageIndex: a.page, x, y, width: a.w, height: a.h, bytes: a.bytes, format: a.format });
         }
       }
-      if (!list.length) { toast('Add something to the page first', 'info'); return; }
-      const data = await run('Saving your PDF', () => applyAnnotations(bytes, list));
+      if (!list.length && !fields.length) { toast('Add something to the page first', 'info'); return; }
+      if (redactPages.size) {
+        const ok = await modal({
+          title: 'Apply redactions',
+          body: h('p', { class: 'muted' }, `${redactPages.size} page${redactPages.size > 1 ? 's' : ''} will be rebuilt so the covered content is permanently removed. Text on ${redactPages.size > 1 ? 'those pages' : 'that page'} will no longer be selectable. Your original file is not changed.`),
+          confirmText: 'Redact and save',
+        });
+        if (!ok) return;
+      }
+      const data = await run(redactPages.size ? 'Redacting and saving' : 'Saving your PDF', async (progress) => {
+        let out = list.length ? await applyAnnotations(bytes, list) : bytes;
+        if (fields.length) out = await addFormFields(out, fields);
+        if (redactPages.size) {
+          const rendered = await openDocument(out);
+          const images = new Map();
+          let k = 0;
+          for (const index of redactPages) {
+            const page = await rendered.getPage(index + 1);
+            const viewport = page.getViewport({ scale: 200 / 72 });
+            const c = document.createElement('canvas');
+            c.width = Math.ceil(viewport.width); c.height = Math.ceil(viewport.height);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: ctx, viewport, canvas: c }).promise;
+            const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+            images.set(index, new Uint8Array(await blob.arrayBuffer()));
+            c.width = c.height = 0;
+            progress(++k / redactPages.size);
+          }
+          rendered.destroy();
+          out = await replacePagesWithImages(out, images);
+        }
+        return out;
+      });
       if (!data) return;
-      const msg = await saveFile(data, `${baseName(file.name)} edited.pdf`);
+      const suffix = redactPages.size ? 'redacted' : fields.length && !list.length ? 'form' : 'edited';
+      const msg = await saveFile(data, `${baseName(file.name)} ${suffix}.pdf`);
       if (msg) toast(msg, 'ok');
     }
 
@@ -403,6 +543,18 @@ export const editor = {
   id: 'edit', title: 'Edit and Annotate', icon: 'edit', tone: 'red', group: 'Edit', wide: true,
   description: 'Type text, highlight, draw, add shapes, images and signatures directly on the page.',
   render(el) { createEditor(el); },
+};
+
+export const redact = {
+  id: 'redact', title: 'Redact', icon: 'redact', tone: 'slate', group: 'Security', wide: true,
+  description: 'Permanently remove names, numbers and other private content, not just cover it up.',
+  render(el) { createEditor(el, { startWith: 'redact' }); },
+};
+
+export const prepareForm = {
+  id: 'prepare-form', title: 'Prepare Form', icon: 'field', tone: 'blue', group: 'Edit', wide: true,
+  description: 'Turn any PDF into a fillable form with text boxes, check boxes and drop down lists.',
+  render(el) { createEditor(el, { startWith: 'field' }); },
 };
 
 export const sign = {

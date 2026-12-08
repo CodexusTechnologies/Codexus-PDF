@@ -41,6 +41,18 @@ const P = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   grip: '<circle cx="9" cy="7" r=".8"/><circle cx="15" cy="7" r=".8"/><circle cx="9" cy="12" r=".8"/><circle cx="15" cy="12" r=".8"/><circle cx="9" cy="17" r=".8"/><circle cx="15" cy="17" r=".8"/>',
   chevronLeft: '<path d="m15 5-7 7 7 7"/>',
+  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8"/><path d="M8 12h8"/><path d="M8 15h5"/>',
+  word: '<path d="M7 3.5h7l4.5 4.5v12.5H7z"/><path d="M14 3.5V8h4.5"/><path d="m9.5 12 1.2 5 1.3-3.5 1.3 3.5 1.2-5"/>',
+  header: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 7.5h16"/><path d="M4 16.5h16"/><path d="M8 12h8"/>',
+  crop: '<path d="M6.5 3v14a.5.5 0 0 0 .5.5h14"/><path d="M3 6.5h14a.5.5 0 0 1 .5.5v14"/>',
+  layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5 12 4Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
+  eraser: '<path d="m15 4.5 5 5-9.5 9.5H6l-2.5-2.5a1.5 1.5 0 0 1 0-2.1L15 4.5Z"/><path d="m9.5 10 5 5"/><path d="M11 19h9"/>',
+  bookmark: '<path d="M6.5 3.5h11v17L12 16.5l-5.5 4v-17Z"/>',
+  certificate: '<rect x="3.5" y="4.5" width="17" height="12" rx="1.5"/><path d="M7 8.5h6"/><path d="M7 11.5h4"/><circle cx="16" cy="13.5" r="2.5"/><path d="m14.8 15.6-.8 4 2-1 2 1-.8-4"/>',
+  compare: '<rect x="3.5" y="4" width="7" height="16" rx="1.5"/><rect x="13.5" y="4" width="7" height="16" rx="1.5"/><path d="M6 9h2"/><path d="M16 9h2"/><path d="M6 13h2"/><path d="M16 13h2"/>',
+  redact: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><rect x="6.5" y="9" width="11" height="2.5" fill="currentColor"/><path d="M6.5 14.5h7"/>',
+  field: '<rect x="3.5" y="7" width="17" height="10" rx="2"/><path d="M7 10v4"/><path d="M6 10h2"/><path d="M6 14h2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>',
   chevronRight: '<path d="m9 5 7 7-7 7"/>',
 };
 
