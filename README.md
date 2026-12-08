@@ -288,9 +288,10 @@ npm run harmony:sync # copy the app into the HarmonyOS project for DevEco Studio
 
 Every installer is built in the cloud by GitHub Actions, so nobody needs a Windows PC, a Mac and an Android setup on their desk.
 
-1. Update the version and push a tag, for example `git tag v1.1.0 && git push origin v1.1.0`.
-2. The **Release** workflow builds Windows, macOS, Linux, Android, iOS, HarmonyOS and web packages.
-3. All files are attached to a new release, and the download links in this README update automatically.
+1. Set the new version in `package.json` and push it to `main`.
+2. Publish it by pushing `main` to the `release` branch: `git push origin main:release` (pushing a tag such as `v1.1.0` works too).
+3. The **Release** workflow builds Windows, macOS, Linux, Android, iOS, HarmonyOS and web packages.
+4. All files are attached to a new release, and the download links in this README update automatically.
 
 The web app is published to GitHub Pages on every push to `main`. Code signing for Windows, macOS, Android and iOS is switched on by adding repository secrets, as described in [docs/RELEASING.md](docs/RELEASING.md).
 

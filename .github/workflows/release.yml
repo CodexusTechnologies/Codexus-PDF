@@ -1,9 +1,12 @@
 # Builds every Codexus PDF installer and publishes them on the GitHub Releases page.
-# Run it by pushing a tag such as v1.0.0, or start it by hand from the Actions tab.
+# Run it by pushing to the release branch, by pushing a tag such as v1.0.0,
+# or start it by hand from the Actions tab. The version comes from the tag,
+# the manual input, or package.json.
 name: Release
 
 on:
   push:
+    branches: [release]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -14,9 +17,6 @@ on:
 
 permissions:
   contents: write
-
-env:
-  VERSION: ${{ github.event.inputs.version || github.ref_name }}
 
 jobs:
   desktop:
@@ -35,9 +35,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME}"
+          else V=$(node -p "require('./package.json').version"); fi
+          echo "VERSION=${V#v}" >> "$GITHUB_ENV"
       - name: Set version
         shell: bash
-        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm ci
       - name: Build installers
         shell: bash
@@ -81,8 +88,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME}"
+          else V=$(node -p "require('./package.json').version"); fi
+          echo "VERSION=${V#v}" >> "$GITHUB_ENV"
       - name: Set version
-        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -126,8 +140,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME}"
+          else V=$(node -p "require('./package.json').version"); fi
+          echo "VERSION=${V#v}" >> "$GITHUB_ENV"
       - name: Set version
-        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -158,8 +179,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME}"
+          else V=$(node -p "require('./package.json').version"); fi
+          echo "VERSION=${V#v}" >> "$GITHUB_ENV"
       - name: Set version
-        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
@@ -183,6 +211,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME}"
+          else V=$(node -p "require('./package.json').version"); fi
+          echo "VERSION=${V#v}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -190,7 +228,8 @@ jobs:
       - run: ls -la artifacts
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(env.VERSION, 'v') && env.VERSION || format('v{0}', env.VERSION) }}
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
           name: Codexus PDF ${{ env.VERSION }}
           body_path: docs/RELEASE_NOTES.md
           files: artifacts/*

@@ -7,11 +7,11 @@ This guide is for the Codexus Technologies team. It explains how new versions ar
 ```bash
 npm version 1.1.0 --no-git-tag-version   # updates package.json
 git commit -am "Codexus PDF 1.1.0"
-git tag v1.1.0
-git push origin main --tags
+git push origin main
+git push origin main:release              # starts the release build
 ```
 
-The **Release** workflow then builds every platform and creates a GitHub release with all installers. You can also start it by hand from **Actions, Release, Run workflow**.
+Pushing a tag such as `v1.1.0` starts the same build. The **Release** workflow then builds every platform and creates a GitHub release with all installers. You can also start it by hand from **Actions, Release, Run workflow**.
 
 ## 2. Turn on the web app
 
