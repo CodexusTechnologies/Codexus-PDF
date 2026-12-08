@@ -1,0 +1,198 @@
+# Builds every Codexus PDF installer and publishes them on the GitHub Releases page.
+# Run it by pushing a tag such as v1.0.0, or start it by hand from the Actions tab.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (for example 1.0.0)
+        required: true
+        default: 1.0.0
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, script: dist:win }
+          - { os: macos-latest, name: macOS, script: dist:mac }
+          - { os: ubuntu-latest, name: Linux, script: dist:linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set version
+        shell: bash
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      - run: npm ci
+      - name: Build installers
+        shell: bash
+        run: |
+          EXTRA=""
+          if [ -z "$CSC_LINK" ]; then
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            unset CSC_LINK CSC_KEY_PASSWORD
+            # Without a certificate, macOS builds get an ad hoc signature so they run on Apple silicon.
+            if [ "${{ matrix.name }}" = "macOS" ]; then EXTRA="-c.mac.identity=-"; fi
+          fi
+          npm run ${{ matrix.script }} -- $EXTRA
+        env:
+          # Optional code signing. Add these repository secrets to sign and notarize.
+          CSC_LINK: ${{ matrix.name == 'Windows' && secrets.WIN_CSC_LINK || matrix.name == 'macOS' && secrets.MAC_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.name == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || matrix.name == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Set version
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run build && npx cap sync android
+      - name: Build APK and App Bundle
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CODEXUS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CODEXUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CODEXUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          V="${VERSION#v}"
+          IFS=. read -r MA MI PA <<< "$V"
+          CODE=$(( ${MA:-1} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))
+          chmod +x gradlew
+          mkdir -p ../release
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/codexus.jks"
+            export CODEXUS_KEYSTORE_FILE="$RUNNER_TEMP/codexus.jks"
+            ./gradlew assembleRelease bundleRelease -PversionName="$V" -PversionCode="$CODE"
+            cp app/build/outputs/apk/release/app-release.apk "../release/Codexus_PDF_Android.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "../release/Codexus_PDF_Android_PlayStore.aab"
+          else
+            # No signing key configured yet: publish an installable debug signed APK.
+            ./gradlew assembleDebug -PversionName="$V" -PversionCode="$CODE"
+            cp app/build/outputs/apk/debug/app-debug.apk "../release/Codexus_PDF_Android.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-android
+          path: release/*
+          if-no-files-found: error
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set version
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run build && npx cap sync ios
+      - name: Build unsigned IPA
+        run: |
+          V="${VERSION#v}"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive
+          mkdir -p Payload release
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" Payload/
+          zip -qry "release/Codexus_PDF_iOS_unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-ios
+          path: release/*.ipa
+          if-no-files-found: error
+
+  harmony-and-web:
+    name: HarmonyOS project and Web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set version
+        run: npm version "${VERSION#v}" --no-git-tag-version --allow-same-version
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run build && node scripts/sync-harmony.mjs
+      - name: Package
+        run: |
+          V="${VERSION#v}"
+          mkdir -p release
+          (cd harmonyos && zip -qr "../release/Codexus_PDF_HarmonyOS_Project.zip" . -x '*/build/*' '*/oh_modules/*')
+          (cd dist && zip -qr "../release/Codexus_PDF_Web.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harmony-web
+          path: release/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [desktop, android, ios, harmony-and-web]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - run: ls -la artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(env.VERSION, 'v') && env.VERSION || format('v{0}', env.VERSION) }}
+          name: Codexus PDF ${{ env.VERSION }}
+          body_path: docs/RELEASE_NOTES.md
+          files: artifacts/*
+          fail_on_unmatched_files: false
+          make_latest: true

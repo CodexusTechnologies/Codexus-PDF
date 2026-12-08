@@ -1,0 +1,67 @@
+# Codexus PDF desktop installers
+appId: tech.codexus.pdf
+productName: Codexus PDF
+copyright: Copyright © 2026 Codexus Technologies
+directories:
+  output: release
+  buildResources: desktop/build
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - desktop/build/icon.png
+  - package.json
+artifactName: Codexus_PDF_${os}_${arch}.${ext}
+fileAssociations:
+  - ext: pdf
+    name: PDF Document
+    description: PDF Document
+    mimeType: application/pdf
+    role: Editor
+publish: null
+
+win:
+  icon: desktop/build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: portable
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Codexus PDF
+  artifactName: Codexus_PDF_Setup_${arch}.${ext}
+portable:
+  artifactName: Codexus_PDF_Portable_x64.${ext}
+
+mac:
+  icon: desktop/build/icon.icns
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+  artifactName: Codexus_PDF_macOS.${ext}
+  hardenedRuntime: true
+dmg:
+  artifactName: Codexus_PDF_macOS.${ext}
+  title: Codexus PDF
+
+linux:
+  icon: desktop/build/icon.png
+  category: Office
+  maintainer: Codexus Technologies <hello@codexus.tech>
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+appImage:
+  artifactName: Codexus_PDF_Linux_x86_64.${ext}
+deb:
+  artifactName: Codexus_PDF_Linux_amd64.${ext}

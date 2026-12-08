@@ -1,0 +1,13 @@
+{
+  "appId": "tech.codexus.pdf",
+  "appName": "Codexus PDF",
+  "webDir": "dist",
+  "backgroundColor": "#f6f6f9",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Codexus PDF"
+  }
+}

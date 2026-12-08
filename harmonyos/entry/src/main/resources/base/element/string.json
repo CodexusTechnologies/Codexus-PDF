@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "app_name", "value": "Codexus PDF" },
+    { "name": "module_desc", "value": "Codexus PDF main module" },
+    { "name": "ability_desc", "value": "Edit, sign, convert and protect PDF files" }
+  ]
+}
